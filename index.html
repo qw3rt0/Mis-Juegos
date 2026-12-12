@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6d4aff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis juegos">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Mis juegos terminados</title>
+<style>
+:root{--bg:#f4f1ff;--surface:#fff;--surface-2:#f3f0fb;--text:#1c1733;--muted:#5d5673;--accent:#6d4aff;--accent-2:#ff7a59;--border:#e2dcf0;--danger:#b42318;--focus:#f59e0b;--shadow:0 8px 30px rgba(60,40,120,.10);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12101d;--surface:#1d1930;--surface-2:#27223d;--text:#f2eefc;--muted:#b9b1d2;--accent:#a593ff;--accent-2:#ff9b7d;--border:#353050;--danger:#ff8a7a;--shadow:0 8px 30px rgba(0,0,0,.35);color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--text);background:var(--bg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+.hero{border-radius:24px;padding:26px;color:#fff;background:linear-gradient(120deg,#6d4aff,#b05cff 45%,#ff7a59);box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+.hero h1{margin:0;font-size:clamp(1.6rem,3.5vw,2.3rem);letter-spacing:-.02em}
+.hero .total{background:rgba(255,255,255,.2);border-radius:16px;padding:12px 20px;text-align:center}
+.hero .total strong{display:block;font-size:2.5rem;line-height:1}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px;margin-top:16px;box-shadow:var(--shadow)}
+h2{font-size:1.05rem;margin:0 0 12px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:0 0 6px;font-weight:500}
+input,select,button{font:inherit}
+input[type=text],input[type=search],select{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text)}
+button{cursor:pointer;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);padding:10px 14px}
+button.primary{background:linear-gradient(120deg,var(--accent),var(--accent-2));color:#fff;border:0;font-weight:600}
+.grid-add{display:grid;gap:12px;grid-template-columns:2fr 1.1fr auto;align-items:end}
+@media (max-width:700px){.grid-add{grid-template-columns:1fr}}
+.status{min-height:1.4em;margin:10px 0 0;color:var(--accent);font-weight:500}
+.status.err{color:var(--danger)}
+.picker{display:grid;gap:8px;margin-top:12px}
+.picker button{text-align:left;display:flex;justify-content:space-between;gap:8px}
+.picker small{color:var(--muted)}
+.toolbar{display:grid;gap:10px;grid-template-columns:2fr 1fr 1fr;margin-bottom:12px}
+@media (max-width:700px){.toolbar{grid-template-columns:1fr}}
+.count{color:var(--muted);font-size:.9rem;margin:0 0 10px}
+.group{margin-bottom:20px}
+.group-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.group-head h3{margin:0;font-size:1.05rem}
+.pill{font-size:.8rem;padding:3px 10px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+ul.games{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.games li{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--surface-2);border-radius:14px}
+ul.games .t{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+ul.games .t a{color:var(--text)}
+.badge{font-size:.78rem;background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:3px 10px;color:var(--muted);white-space:nowrap}
+.del{padding:6px 11px;font-size:.85rem;color:var(--danger);background:transparent}
+.del.armed{background:var(--danger);color:#fff;border:0}
+.empty{color:var(--muted);text-align:center;padding:30px;border:2px dashed var(--border);border-radius:18px}
+.sync-state{font-size:.85rem;color:var(--muted);margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div><h1>Mis juegos terminados</h1><p style="margin:6px 0 0;opacity:.92">Se sincroniza entre todos tus dispositivos.</p></div>
+  <div class="total" aria-live="polite"><strong id="total">0</strong><span id="total-label">juegos</span></div>
+</header>
+
+<section class="card" aria-labelledby="add-h">
+  <h2 id="add-h">＋ Agregar un juego</h2>
+  <form id="add-form" novalidate>
+    <div class="grid-add">
+      <div><label for="g-title">Nombre (como lo escribas)</label>
+        <input type="text" id="g-title" autocomplete="off" placeholder="Ej: uncharted 4"></div>
+      <div><label for="g-sys">Sistema (opcional)</label>
+        <input type="text" id="g-sys" list="sys-list" autocomplete="off" placeholder="Ej: PS4"><datalist id="sys-list"></datalist></div>
+      <div><button class="primary" type="submit" style="width:100%">Agregar</button></div>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </form>
+  <div class="picker" id="picker" hidden></div>
+</section>
+
+<section class="card" aria-labelledby="list-h">
+  <h2 id="list-h">Mi lista</h2>
+  <div class="toolbar">
+    <div><label for="f-q">Buscar</label><input type="search" id="f-q" placeholder="Escribilo como quieras"></div>
+    <div><label for="f-sys">Sistema</label><select id="f-sys"></select></div>
+    <div><label for="f-group">Agrupar / orden</label>
+      <select id="f-group"><option value="sys">Por sistema</option><option value="az">A → Z</option><option value="za">Z → A</option><option value="recent">Recientes</option></select></div>
+  </div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div id="list"></div>
+  <p class="sync-state" id="sync-state" aria-live="polite"></p>
+</section>
+
+</div>
+
+<script>
+// ===== CONFIGURACIÓN: pegá acá tus datos de Supabase =====
+const CFG = {url: 'https://ksogcgkrhkgphhzbbqhu.supabase.co', key: 'sb_publishable_t_STdvVoOA2niNN4YtwTqA_BEKVoAUi'};
+// =========================================================
+
+// Cada lista tiene un código en el enlace (#código). Guardá ese enlace como favorito.
+let LID = location.hash.slice(1);
+if (!LID) { LID = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random().toString(36)).replace(/-/g, ''); history.replaceState(null, '', '#' + LID); }
+const LOCAL_KEY = 'mj-' + LID;
+
+const SYSTEMS = [
+  ['Atari 2600',1,['2600']],['Intellivision',2,[]],['ColecoVision',2,['coleco']],['NES',3,['nintendo','famicom']],
+  ['Master System',3,['sms']],['Super Nintendo',4,['snes','super nes']],['Sega Genesis',4,['genesis','mega drive','megadrive']],
+  ['Game Boy',4,['gb']],['PlayStation',5,['ps1','psx','play 1']],['Nintendo 64',5,['n64']],['Sega Saturn',5,['saturn']],
+  ['Game Boy Color',5,['gbc']],['PlayStation 2',6,['ps2','play 2']],['GameCube',6,['gamecube','gc']],['Xbox',6,['xbox original']],
+  ['Game Boy Advance',6,['gba']],['Sega Dreamcast',6,['dreamcast','dc']],['Nintendo DS',7,['ds','nds']],
+  ['PlayStation 3',7,['ps3','play 3']],['Xbox 360',7,['360','x360']],['Wii',7,[]],['PSP',7,['playstation portable']],
+  ['Nintendo 3DS',8,['3ds']],['PlayStation 4',8,['ps4','play 4']],['Xbox One',8,['xone']],['Wii U',8,['wiiu']],
+  ['PS Vita',8,['vita']],['Nintendo Switch',8,['switch']],['PlayStation 5',9,['ps5','play 5']],
+  ['Xbox Series X|S',9,['xbox series','series x','xsx']],['Nintendo Switch 2',9,['switch 2']],['PC',0,['windows','steam','linux']]
+];
+const GEN_NAME = {1:'Generación 1',2:'Generación 2',3:'Generación 3',4:'Generación 4',5:'Generación 5',6:'Generación 6',7:'Generación 7',8:'Generación 8',9:'Generación 9',0:'PC y otros'};
+const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9+ ]/g, ' ').replace(/\s+/g, ' ').trim();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+const aliasMap = new Map();
+for (const [n, g, a] of SYSTEMS) { aliasMap.set(norm(n), {n, g}); for (const x of a) aliasMap.set(norm(x), {n, g}); }
+const genOf = sys => (aliasMap.get(norm(sys)) || {g: 0}).g;
+const collator = new Intl.Collator('es', {sensitivity: 'base', numeric: true, ignorePunctuation: true});
+const artSort = t => t.replace(/^(el|la|los|las|the|a|an|un|una)\s+/i, '');
+const dupKey = g => norm(g.title) + '|' + norm(g.sys);
+const newId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+let data = {games: [], removed: []};
+try { data = JSON.parse(localStorage.getItem(LOCAL_KEY)) || data; } catch (e) {}
+let pending = false;
+const f = {q: '', sys: '', group: 'sys'};
+
+function saveLocal() { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(data)); } catch (e) {} }
+
+function mergeData(a, b) {
+  const removed = new Set([...(a.removed || []), ...(b.removed || [])]);
+  const map = new Map();
+  for (const g of [...(a.games || []), ...(b.games || [])]) {
+    if (removed.has(g.id)) continue;
+    const k = dupKey(g);
+    if (!map.has(k)) map.set(k, {...g, aka: [...(g.aka || [])]});
+    else { const ex = map.get(k); ex.aka = [...new Set([...ex.aka, ...(g.aka || [])])]; }
+  }
+  return {games: [...map.values()], removed: [...removed]};
+}
+
+const headers = () => ({apikey: CFG.key, 'Content-Type': 'application/json'});
+
+async function sync() {
+  saveLocal();
+  setSyncState('Sincronizando…');
+  try {
+    const r = await fetch(`${CFG.url}/rest/v1/lists?id=eq.${LID}&select=data`, {headers: headers()});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const rows = await r.json();
+    data = mergeData(data, rows[0] ? rows[0].data : {games: [], removed: []});
+    saveLocal();
+    render();
+    const w = await fetch(`${CFG.url}/rest/v1/lists`, {
+      method: 'POST',
+      headers: {...headers(), Prefer: 'resolution=merge-duplicates'},
+      body: JSON.stringify({id: LID, data, updated_at: new Date().toISOString()})
+    });
+    if (!w.ok) throw new Error('HTTP ' + w.status);
+    pending = false;
+    setSyncState('✓ Sincronizado · ' + new Date().toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'}));
+  } catch (e) {
+    pending = true;
+    setSyncState('Sin conexión: se guarda en este dispositivo y se sincroniza al volver internet.');
+  }
+}
+function setSyncState(t) { $('#sync-state').textContent = t; }
+window.addEventListener('online', () => sync());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+
+function parseEntry(input, sysInput) {
+  let title = input.trim().replace(/\s+/g, ' ');
+  let sys = sysInput.trim();
+  if (!sys) {
+    const m = title.match(/^(.+?)\s*(?:\(([^()]+)\)|[-–—|]\s*([^-–—|]+))$/);
+    if (m) { const c = (m[2] || m[3]).trim(); if (aliasMap.has(norm(c))) { title = m[1].trim(); sys = c; } }
+  }
+  const known = aliasMap.get(norm(sys));
+  sys = known ? known.n : (sys ? sys.charAt(0).toUpperCase() + sys.slice(1) : 'Sin sistema');
+  return {title, sys};
+}
+
+// Busca el nombre oficial en Wikipedia (español e inglés)
+async function lookup(q) {
+  const urls = ['es', 'en'].map(l => `https://${l}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=4&namespace=0&format=json&origin=*`);
+  const res = await Promise.all(urls.map(u => fetch(u).then(r => r.json()).catch(() => [0, [], [], []])));
+  const out = [];
+  res.forEach((r, i) => r[1].forEach((t, j) => out.push({title: t, url: r[3][j], lang: ['es', 'en'][i]})));
+  return out;
+}
+
+function addGame(title, sys, url, typed) {
+  const probe = {title, sys};
+  const existing = data.games.find(g => dupKey(g) === dupKey(probe));
+  if (existing) { if (typed && norm(typed) !== norm(title)) existing.aka = [...new Set([...(existing.aka || []), typed])]; saveLocal(); announce(`“${title}” ya estaba en tu lista.`, true); return; }
+  const aka = typed && norm(typed) !== norm(title) ? [typed] : [];
+  data.games.push({id: newId(), title, sys, url: url || '', aka, added: Date.now()});
+  saveLocal();
+  announce(`“${title}” agregado a ${sys}.`);
+  render();
+  sync();
+}
+
+function announce(msg, isErr) { const s = $('#status'); s.textContent = msg; s.classList.toggle('err', !!isErr); }
+
+$('#add-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const {title, sys} = parseEntry($('#g-title').value, $('#g-sys').value);
+  if (!title) { announce('Escribí el nombre del juego.', true); return; }
+  announce('Buscando el nombre oficial…');
+  let cands = [];
+  try { cands = await lookup(title); } catch (err) {}
+  const picker = $('#picker');
+  const nt = norm(title);
+  const exact = cands.find(c => norm(c.title).startsWith(nt));
+  if (exact) {
+    $('#g-title').value = ''; $('#g-sys').value = '';
+    addGame(exact.title, sys, exact.url, title);
+    picker.hidden = true; return;
+  }
+  if (!cands.length) {
+    $('#g-title').value = ''; $('#g-sys').value = '';
+    addGame(title, sys, '', title);
+    announce(`No encontré “${title}” en Wikipedia; lo guardé como lo escribiste.`);
+    return;
+  }
+  announce('Elegí el nombre correcto:');
+  picker.hidden = false;
+  picker.innerHTML = cands.map((c, i) => `<button type="button" data-i="${i}"><span>${esc(c.title)}</span><small>${c.lang.toUpperCase()}</small></button>`).join('') +
+    `<button type="button" data-i="-1"><span>Guardar como lo escribí: “${esc(title)}”</span></button>`;
+  picker.onclick = ev => {
+    const b = ev.target.closest('button[data-i]'); if (!b) return;
+    const i = +b.dataset.i;
+    const pick = i >= 0 ? cands[i] : null;
+    $('#g-title').value = ''; $('#g-sys').value = '';
+    picker.hidden = true; picker.innerHTML = '';
+    addGame(pick ? pick.title : title, sys, pick ? pick.url : '', title);
+  };
+});
+
+function filtered() {
+  const q = norm(f.q);
+  const arr = data.games.filter(g =>
+    (!q || norm([g.title, g.sys, ...(g.aka || [])].join(' ')).includes(q)) && (!f.sys || g.sys === f.sys));
+  const byT = (a, b) => collator.compare(artSort(a.title), artSort(b.title));
+  if (f.group === 'az' || f.group === 'sys') arr.sort(byT);
+  else if (f.group === 'za') arr.sort((a, b) => byT(b, a));
+  else arr.sort((a, b) => b.added - a.added);
+  return arr;
+}
+
+const itemHTML = g => `<li><span class="t">${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.title)}</a>` : esc(g.title)}</span>` +
+  `<span class="badge">${esc(g.sys)}</span><button class="del" type="button" data-id="${g.id}" aria-label="Quitar ${esc(g.title)}">Quitar</button></li>`;
+
+function render() {
+  $('#total').textContent = data.games.length;
+  $('#total-label').textContent = data.games.length === 1 ? 'juego terminado' : 'juegos terminados';
+  const sysSel = $('#f-sys'), prev = sysSel.value;
+  const used = [...new Set(data.games.map(g => g.sys))].sort((a, b) => ((genOf(a) || 99) - (genOf(b) || 99)) || collator.compare(a, b));
+  sysSel.innerHTML = '<option value="">Todos los sistemas</option>' + used.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  sysSel.value = used.includes(prev) ? prev : '';
+  f.sys = sysSel.value;
+  $('#sys-list').innerHTML = SYSTEMS.map(s => `<option value="${esc(s[0])}">`).join('');
+
+  const arr = filtered();
+  $('#count').textContent = `Mostrando ${arr.length} de ${data.games.length}`;
+  const box = $('#list');
+  if (!data.games.length) { box.innerHTML = '<p class="empty">Todavía no agregaste juegos.</p>'; return; }
+  if (!arr.length) { box.innerHTML = '<p class="empty">Ningún juego coincide con la búsqueda.</p>'; return; }
+  if (f.group !== 'sys') { box.innerHTML = `<section class="group"><ul class="games">${arr.map(itemHTML).join('')}</ul></section>`; return; }
+  const buckets = new Map();
+  for (const g of arr) { if (!buckets.has(g.sys)) buckets.set(g.sys, []); buckets.get(g.sys).push(g); }
+  const keys = [...buckets.keys()].sort((a, b) => ((genOf(a) || 99) - (genOf(b) || 99)) || collator.compare(a, b));
+  box.innerHTML = keys.map(k => {
+    const items = buckets.get(k), n = items.length + (items.length === 1 ? ' juego' : ' juegos');
+    return `<section class="group"><div class="group-head"><h3>${esc(k)}</h3><span class="pill">${esc(GEN_NAME[genOf(k)])} · ${n}</span></div>` +
+      `<ul class="games">${items.map(itemHTML).join('')}</ul></section>`;
+  }).join('');
+}
+
+$('#f-q').addEventListener('input', e => { f.q = e.target.value; render(); });
+$('#f-sys').addEventListener('change', e => { f.sys = e.target.value; render(); });
+$('#f-group').addEventListener('change', e => { f.group = e.target.value; render(); });
+
+let armed = null, armTimer = null;
+$('#list').addEventListener('click', e => {
+  const btn = e.target.closest('button.del'); if (!btn) return;
+  const id = btn.dataset.id;
+  if (armed !== id) {
+    if (armed) { const p = document.querySelector(`button.del[data-id="${armed}"]`); if (p) { p.textContent = 'Quitar'; p.classList.remove('armed'); } }
+    armed = id; btn.textContent = '¿Seguro?'; btn.classList.add('armed');
+    clearTimeout(armTimer);
+    armTimer = setTimeout(() => { armed = null; btn.textContent = 'Quitar'; btn.classList.remove('armed'); }, 3000);
+    return;
+  }
+  const g = data.games.find(x => x.id === id);
+  data.games = data.games.filter(x => x.id !== id);
+  data.removed = [...new Set([...data.removed, id])];
+  armed = null;
+  saveLocal(); render(); sync();
+  announce(`“${g ? g.title : ''}” quitado.`);
+});
+
+render();
+if (CFG.url.includes('TU-PROYECTO')) setSyncState('Falta configurar Supabase (ver instrucciones). Mientras tanto, se guarda solo en este dispositivo.');
+else sync();
+</script>
+</body>
+</html>
